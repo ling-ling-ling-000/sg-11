@@ -1,0 +1,32 @@
+# ==================== down_bill_software .gitignore ====================
+# 2026-08-18 初始化：只排除运行产物与敏感数据，源码/工具/文档全部保留
+
+# 登录态文件（核心资产，严禁提交！）
+storage/
+
+# 导出数据与截图（运行产物）
+output/
+
+# 日志
+log/
+*.log
+
+# 备份目录
+backup/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 临时文件
+*.tmp
+*.bak
+*~
+
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini

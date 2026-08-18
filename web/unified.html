@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多账号统一控制台</title>
+<style>
+:root {
+  --primary: #2b6de8;
+  --primary-dark: #1d57c4;
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --border: #e2e6ee;
+  --text: #1f2329;
+  --text-2: #646a73;
+  --green: #00b42a;
+  --red: #f53f3f;
+  --orange: #ff7d00;
+  --radius: 10px;
+  --shadow: 0 2px 10px rgba(31, 35, 41, .07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6; font-size: 15px;
+  padding: 24px 16px 60px;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+.header {
+  background: linear-gradient(135deg, #2b6de8, #4e8ef7);
+  color: #fff; border-radius: var(--radius); padding: 22px 24px;
+  margin-bottom: 20px; box-shadow: 0 4px 16px rgba(43,109,232,.22);
+}
+.header h1 { font-size: 20px; font-weight: 700; }
+.header p { font-size: 13px; opacity: .9; margin-top: 6px; }
+.card {
+  background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+  box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px;
+  width: 100%; box-sizing: border-box;
+}
+.card h2 { font-size: 15px; margin-bottom: 12px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.card h2 .step {
+  background: var(--primary); color: #fff; width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+}
+.card h2 .hint { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: auto; }
+label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+select, input {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 14px; background: #fff; color: var(--text); outline: none;
+  transition: border-color .2s;
+}
+select:focus, input:focus { border-color: var(--primary); }
+input[type="checkbox"], input[type="radio"] {
+  width: auto; height: auto; padding: 0; margin: 0; border: none; border-radius: 0; flex: none;
+}
+.date-row { display: flex; gap: 10px; }
+.date-row > div { flex: 1; }
+.tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.task-item {
+  border: 2px solid var(--border); border-radius: 8px; padding: 12px 14px;
+  cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 10px;
+  font-size: 14px; user-select: none;
+}
+.task-item:hover { border-color: var(--primary); }
+.task-item.active { border-color: var(--primary); background: #eaf1fe; color: var(--primary); font-weight: 600; }
+.task-item .ck {
+  width: 18px; height: 18px; border: 2px solid #b8c0cc; border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+  transition: all .2s;
+}
+.task-item.active .ck { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn {
+  width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 16px; font-weight: 700;
+  background: var(--primary); color: #fff; cursor: pointer; transition: all .2s;
+}
+.btn:hover { background: var(--primary-dark); }
+.btn:disabled { background: #a8b8d8; cursor: not-allowed; }
+.btn.running { background: var(--orange); }
+.btn.secondary { background: #e8ecf3; color: var(--text); font-size: 14px; padding: 9px; }
+.btn.secondary:hover { background: #d9dfe9; }
+.mode-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.mode-row label { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; color: var(--text); }
+
+/* 账号实例卡片 */
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.acct-card {
+  border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  background: #fafbfd; transition: border-color .2s;
+}
+.acct-card.online { border-left: 4px solid var(--green); }
+.acct-card.offline { border-left: 4px solid var(--red); opacity: .75; }
+.acct-card.busy { border-left: 4px solid var(--orange); }
+.acct-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.acct-head .name { font-size: 15px; font-weight: 700; }
+.acct-head .acct-tag {
+  font-size: 11px; font-weight: 600; color: #fff; background: var(--primary);
+  padding: 1px 8px; border-radius: 9px; line-height: 16px; flex-shrink: 0;
+}
+.acct-head .port { font-size: 12px; color: var(--text-2); background: #eef1f6; padding: 2px 8px; border-radius: 10px; }
+.acct-head .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+.acct-card.online .dot { background: var(--green); }
+.acct-card.busy .dot { background: var(--orange); }
+.acct-head .auth { font-size: 12px; color: var(--text-2); margin-left: auto; }
+.acct-shops { margin-top: 6px; font-size: 12px; color: var(--text-2); max-height: 170px; overflow-y: auto; }
+.shop-tools { display: none; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; }
+.shop-tools button { font-size: 12px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; color: var(--primary); }
+.shop-tools button:hover { background: #eef4ff; }
+.shop-tools .shop-count { color: var(--text-2); }
+.shop-cb { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; color: var(--text-1); }
+.shop-cb:hover { color: var(--primary); }
+.shop-cb input { margin: 0; cursor: pointer; flex-shrink: 0; }
+.shop-none { color: var(--text-2); }
+.acct-status { margin-top: 8px; font-size: 12px; color: var(--text-2); min-height: 18px; }
+.acct-status.ok { color: var(--green); }
+.acct-status.err { color: var(--red); }
+.acct-status.warn { color: #d48806; font-weight: 600; }
+.acct-result { margin-top: 6px; font-size: 12px; background: #f0f3f9; border-radius: 6px; padding: 6px 10px; word-break: break-all; display: none; }
+.acct-result.show { display: block; }
+
+/* 总进度 */
+.summary-bar {
+  display: flex; align-items: center; gap: 16px; background: #e8f3ff; border-radius: 8px;
+  padding: 12px 16px; margin-bottom: 16px; font-size: 14px; color: var(--primary);
+}
+.summary-bar .prog { font-weight: 700; font-size: 18px; }
+.spinner {
+  width: 16px; height: 16px; border: 2px solid #b8d4ff; border-top-color: var(--primary);
+  border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.tip { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--primary); font-size: 13px; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+
+/* 2026-08-15 进度条：任务执行时显示已完成店铺数/总数 */
+.progress-wrap { margin-top: 8px; display: none; }
+.progress-wrap.show { display: block; }
+.progress-bar {
+  height: 8px; background: #e8ecf3; border-radius: 4px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, #2b6de8, #4e8ef7);
+  border-radius: 4px; transition: width .6s ease;
+}
+.progress-text { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.progress-text .cur { color: var(--primary); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="container">
+  <a class="back-link" href="/">← 返回单账号操作页</a>
+  <div class="header">
+    <h1>🎛️ 多账号统一控制台</h1>
+    <p>一次设置参数，一键同时提交给全部账号实例（端口 8007~8013）</p>
+  </div>
+
+  <!-- 汇总进度 -->
+  <div class="summary-bar" id="summaryBar" style="display:none">
+    <span class="spinner" id="summarySpinner"></span>
+    <span id="summaryText">准备中...</span>
+    <span class="prog" id="summaryProg">0/7</span>
+  </div>
+
+  <!-- 参数设置 -->
+  <div class="card">
+    <h2><span class="step">1</span> 统一参数 <span class="hint">对全部账号生效</span></h2>
+    <div class="date-row" id="dateRow">
+      <div><label>开始日期</label><input type="date" id="startDate"></div>
+      <div><label>结束日期</label><input type="date" id="endDate"></div>
+    </div>
+    <div class="date-hint" id="dateHint" style="display:none;color:#888;font-size:12px;margin-top:6px">
+      ℹ️ 账号中心为实时数据，无需选择日期
+    </div>
+    <div style="color:#888;font-size:12px;margin-top:6px" id="dateLinkHint">
+      ℹ️ 资金账单与千川流水共用此日期范围（同时启用时日期一致）
+    </div>
+    <div style="height:12px"></div>
+    <label>导出任务（可多选）</label>
+    <div class="tasks" id="taskList"></div>
+    <div class="mode-row" id="modeRow" style="display:none">
+      <label><input type="radio" name="taxMode" value="quarter" checked> 季度汇总</label>
+      <label><input type="radio" name="taxMode" value="month"> 按月拆分</label>
+      <span class="tip">涉税导出模式</span>
+    </div>
+    <div style="height:14px"></div>
+    <!-- 2026-08-17 审查修复P1：统一控制台补 attach 开关（与单账号页一致，默认复用 9222 零新会话） -->
+    <label style="display:flex; align-items:center; gap:2px; margin-bottom:10px">
+      <input type="checkbox" id="attachMode" checked> 复用可控浏览器（9222）采集（零新会话，防风控；仅 9222 已登录的账号可用，其他账号会被拒绝提示）
+    </label>
+    <button class="btn" id="submitBtn" onclick="submitAll()" disabled>🔒 请先加载店铺（硬性要求）</button>
+    <div class="tip">⚠️ <b>硬性要求</b>：必须先在下方点击「🔄 加载全部店铺」并等所有在线账号店铺显示后，提交按钮才会启用（防止并发触发风控）。<b>店铺选择</b>：每个账号卡片里可<b>勾选需要的店铺</b>（默认全选，未勾选任何店铺的账号将自动跳过）。<b>分批规则</b>：每次最多同时采集 3 个账号，3 个完成后自动启动下一批。提交后每个实例独立执行；同一账号请不要在多处同时提交。</div>
+  </div>
+
+  <!-- 账号实例 -->
+  <div class="card">
+    <h2><span class="step">2</span> 账号实例状态 <span class="hint"><span id="onlineCount">0</span>/7 在线</span></h2>
+    <div style="margin-bottom:10px">
+      <button class="btn secondary" id="loadShopsBtn" onclick="loadAllShops()" style="width:auto">🔄 加载全部店铺（逐个进行）</button>
+      <span class="tip" style="margin-left:8px">手动触发，串行加载，避免并发触发风控</span>
+    </div>
+    <div class="acct-grid" id="acctGrid"></div>
+  </div>
+</div>
+
+<script>
+// ==================== 账号实例配置 ====================
+// 端口 8007~8013 依次对应 上官-1 ~ 上官-7
+const ACCOUNTS = [
+  {name: "上官-1", port: 8007},
+  {name: "上官-2", port: 8008},
+  {name: "上官-3", port: 8009},
+  {name: "上官-4", port: 8010},
+  {name: "上官-5", port: 8011, tag: "财务"},
+  {name: "上官-6", port: 8012},
+  {name: "上官-7", port: 8013},
+];
+
+const TASKS = [
+  {id: "fund_bill",       label: "① 资金账单导出"},
+  {id: "tax_report",      label: "② 涉税信息报送数据"},
+  {id: "account_center",  label: "③ 账号中心截图数据"},
+  {id: "qianchuan_bill",  label: "④ 巨量千川流水对账"},
+];
+const TASK_META = {
+  "fund_bill": "资金账单导出",
+  "tax_report": "涉税信息报送数据导出",
+  "account_center": "账号中心页面截图数据",
+  "qianchuan_bill": "巨量千川流水对账",
+};
+
+let selectedTasks = new Set();
+let accountStates = {};  // name -> {online, busy, shops, result}
+let running = false;
+let pollTimer = null;
+// 2026-08-15 硬性门槛：所有在线账号的店铺都加载完成后，才允许提交
+let shopsReady = false;
+
+// ==================== 初始化 ====================
+function init() {
+  // 默认近30天
+  const end = new Date();
+  const start = new Date(end.getTime() - 30 * 86400000);
+  document.getElementById("startDate").value = fmtDate(start);
+  document.getElementById("endDate").value = fmtDate(end);
+
+  // 任务列表
+  const tl = document.getElementById("taskList");
+  TASKS.forEach(t => {
+    const div = document.createElement("div");
+    div.className = "task-item";
+    div.dataset.id = t.id;
+    div.innerHTML = `<span class="ck">✓</span>${t.label}`;
+    div.onclick = () => toggleTask(div, t.id);
+    tl.appendChild(div);
+  });
+
+  // 渲染账号卡片（2026-08-15 修复：不再自动加载店铺，避免7账号并发headless触发风控）
+  const grid = document.getElementById("acctGrid");
+  ACCOUNTS.forEach(a => {
+    accountStates[a.name] = {online: false, busy: false, shops: [], result: ""};
+    const card = document.createElement("div");
+    card.className = "acct-card offline";
+    card.id = "card_" + a.name;
+    card.innerHTML = `
+      <div class="acct-head">
+        <span class="dot"></span>
+        <span class="name">${a.name}</span>
+        ${a.tag ? `<span class="acct-tag">${a.tag}</span>` : ""}
+        <span class="port">:${a.port}</span>
+        <span class="auth">检查中...</span>
+      </div>
+      <div class="acct-shops">点击下方按钮加载店铺</div>
+      <div class="shop-tools" id="tools_${a.name}">
+        <button onclick="checkAllShops('${a.name}', true)">全选</button>
+        <button onclick="checkAllShops('${a.name}', false)">清空</button>
+        <span class="shop-count" id="scnt_${a.name}">已选 0 家</span>
+      </div>
+      <div class="progress-wrap" id="prog_${a.name}">
+        <div class="progress-bar"><div class="progress-fill" id="fill_${a.name}"></div></div>
+        <div class="progress-text" id="ptext_${a.name}"></div>
+      </div>
+      <div class="acct-status"></div>
+      <div class="acct-result"></div>`;
+    grid.appendChild(card);
+    checkAccountOnline(a);  // 只查在线状态，不触发店铺发现
+  });
+
+  pollTimer = setInterval(pollAll, 3000);
+
+  // 2026-08-17 审查修复P7：检测上次多账号串行任务是否被中断（刷新/关闭页面）
+  try {
+    const lastRun = localStorage.getItem("unified_serial_running");
+    if (lastRun) {
+      const info = JSON.parse(lastRun);
+      alert(`⚠️ 检测到上次多账号任务可能未完成（${info.time}，账号：${(info.accounts || []).join("、")}）。\n请刷新后查看各账号卡片结果，确认是否有账号需要重新提交。`);
+      localStorage.removeItem("unified_serial_running");
+    }
+  } catch (e) {}
+
+  // 2026-08-15 硬性门槛：初始禁用提交按钮，店铺全部加载完成前不可操作
+  updateSubmitBtn();
+  // 2026-08-15 账号中心日期隐藏：初始化时调用一次（默认显示）
+  updateDateRowVisibility();
+  // 2026-08-15 恢复上次加载的店铺列表（刷新页面后进度条/门槛仍可用）
+  restoreShopsFromStorage();
+}
+
+// 2026-08-15 硬性门槛：仅当「所有在线账号的店铺均已加载成功」时启用提交按钮
+function updateSubmitBtn() {
+  const btn = document.getElementById("submitBtn");
+  // 2026-08-18 复检修复（显示 Bug-A）：串行执行中（running=true）不允许改按钮——
+  //   原逻辑 pollAll 每 3s 调本函数，会把提交中按钮的「⏳ 分批执行中...」
+  //   文案/禁用态覆盖成「🚀 一键提交...」，用户看到按钮文字反复横跳
+  if (running) return;
+  const onlineAccts = ACCOUNTS.filter(a => accountStates[a.name].online);
+  if (onlineAccts.length === 0) {
+    shopsReady = false;
+    btn.disabled = true;
+    btn.title = "没有在线实例，请先启动各账号实例";
+    return;
+  }
+  const allLoaded = onlineAccts.every(a => accountStates[a.name].shops.length > 0);
+  shopsReady = allLoaded;
+  btn.disabled = !allLoaded || running;
+  if (allLoaded) {
+    btn.title = "";
+    btn.textContent = "🚀 一键提交全部账号（按勾选店铺）";
+  } else {
+    btn.title = "请先点击「加载全部店铺」，等所有在线账号店铺显示后再勾选、提交";
+  }
+}
+
+// ==================== 手动加载全部店铺（串行，防风控） ====================
+let loadingShops = false;
+async function loadAllShops() {
+  if (loadingShops) return;
+  loadingShops = true;
+  const btn = document.getElementById("loadShopsBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 正在加载店铺（逐个进行）...";
+  // 串行加载：每个账号间隔 8 秒，避免并发 headless 会话触发风控
+  for (const a of ACCOUNTS) {
+    if (!accountStates[a.name].online) {
+      setStatus(a, "实例离线，跳过店铺加载", "err");
+      continue;
+    }
+    setStatus(a, "加载店铺中...", "");
+    await loadShops(a);
+    await new Promise(r => setTimeout(r, 8000));  // 防风控间隔
+  }
+  btn.disabled = false;
+  btn.textContent = "🔄 重新加载全部店铺";
+  loadingShops = false;
+  // 2026-08-15 硬性门槛：加载完成（或失败）后刷新提交按钮状态
+  updateSubmitBtn();
+}
+
+function fmtDate(d) {
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+
+function toggleTask(div, id) {
+  if (running) return;
+  if (selectedTasks.has(id)) { selectedTasks.delete(id); div.classList.remove("active"); }
+  else { selectedTasks.add(id); div.classList.add("active"); }
+  const modeRow = document.getElementById("modeRow");
+  modeRow.style.display = selectedTasks.has("tax_report") ? "flex" : "none";
+  // 2026-08-15 账号中心为实时数据：仅选账号中心时隐藏日期选择
+  updateDateRowVisibility();
+  // 涉税默认勾选（多账号涉税是重点任务）
+  if (selectedTasks.has("tax_report") && !document.querySelector('input[name="taxMode"]:checked')) {
+    document.querySelector('input[name="taxMode"][value="quarter"]').checked = true;
+  }
+}
+
+// 2026-08-15 账号中心不需要日期：仅当所选任务全为账号中心时隐藏日期行
+// 2026-08-15 资金账单与千川流水日期联动：两功能启用时共用同一日期范围（提示显示）
+function updateDateRowVisibility() {
+  const onlyAccountCenter = selectedTasks.size > 0 &&
+    [...selectedTasks].every(t => t === "account_center");
+  document.getElementById("dateRow").style.display = onlyAccountCenter ? "none" : "flex";
+  document.getElementById("dateHint").style.display = onlyAccountCenter ? "block" : "none";
+  // 资金账单或千川启用时显示"共用日期"提示
+  const hasFinLink = selectedTasks.has("fund_bill") || selectedTasks.has("qianchuan_bill");
+  document.getElementById("dateLinkHint").style.display = hasFinLink ? "block" : "none";
+}
+
+// ==================== 账号状态检查 ====================
+// 2026-08-15 修复：checkAccountOnline 只查在线状态（轻量），不再自动加载店铺
+// （原逻辑自动 loadShops → 7账号并发 headless → 触发风控，导致登录态被踢）
+async function checkAccountOnline(a) {
+  const card = document.getElementById("card_" + a.name);
+  const state = accountStates[a.name];
+  try {
+    const res = await fetchT(`http://127.0.0.1:${a.port}/api/accounts`, {}, 5000);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const acct = (data.data || []).find(x => x.name === a.name);
+    state.online = true;
+    card.classList.remove("offline"); card.classList.add("online");
+    // 2026-08-18 登录态核对增强：显示登录态更新时间 + 旧态警示——
+    //   静态 cookie 有效 ≠ 平台会话有效（8/16 教训），>2 天的登录态高概率已失效
+    if (acct && acct.authenticated) {
+      const mt = acct.auth_mtime || "";
+      const authEl = card.querySelector(".auth");
+      authEl.style.color = "";
+      const todayMM = fmtDate(new Date()).slice(5);  // "08-18"
+      // 2026-08-18 登录态显示三级化（复检修复：显示不实问题）——
+      //   ① 今日录制 → ✓；② 历史录制未验证 → ⚠️ 橙色警示（cookie 未过期≠
+      //   平台会话有效，8/16 教训；上官-6 实测 8/17 录制 8/18 已失效）；
+      //   ③ cookie 已过期/无文件 → ✗ 失效
+      if (mt === todayMM) {
+        authEl.textContent = "✓ 登录态(今日)";
+      } else if (mt) {
+        authEl.textContent = "⚠️ 登录态(" + mt + ")未今日验证";
+        authEl.style.color = "#d48806";
+        setStatus(a, "⚠️ 登录态为 " + mt + " 录制、未今日验证——可能已失效（提交如遇失效会被熔断拦截）", "warn");
+      } else {
+        authEl.textContent = "✓ 登录态";
+      }
+    } else {
+      card.querySelector(".auth").textContent = "✗ 登录态失效/未登录";
+      card.querySelector(".auth").style.color = "";
+    }
+  } catch (e) {
+    state.online = false;
+    card.classList.remove("online"); card.classList.add("offline");
+    card.querySelector(".auth").textContent = "离线";
+    card.querySelector(".acct-shops").textContent = "⚠️ 实例未启动（请先启动 800" + (a.port % 10) + "）";
+    setStatus(a, "实例离线，无法采集", "err");
+  }
+  refreshOnlineCount();
+  updateSubmitBtn();
+}
+
+async function loadShops(a) {
+  const state = accountStates[a.name];
+  const card = document.getElementById("card_" + a.name);
+  try {
+    const res = await fetchT(`http://127.0.0.1:${a.port}/api/shops?account=${encodeURIComponent(a.name)}`, {}, 60000);
+    const data = await res.json();
+    state.shops = data.data || [];
+    // 2026-08-17 修复（P-B12 假数据风险）：处理后端 warn——「自动发现失败，显示全局店铺」
+    //   时明确红色警告并禁止提交该账号（兜底店铺含示例占位数据，采了就是假数据）
+    state.shopsUnreliable = !!data.warn;
+    if (data.warn) {
+      setStatus(a, "⚠️ 店铺发现失败：" + data.warn + "（请确认 9222 浏览器已登录该账号后重新加载）", "warn");
+      card.querySelector(".acct-shops").style.outline = "2px solid #f5a623";
+    } else {
+      card.querySelector(".acct-shops").style.outline = "";
+    }
+    // 2026-08-15 持久化店铺列表：刷新页面后恢复，用于进度条计算
+    try { localStorage.setItem("unified_shops_" + a.name, JSON.stringify(state.shops.map(s => s.name))); } catch (e) {}
+    renderShopCheckboxes(a);
+    if (!data.warn) setStatus(a, "实例在线，店铺就绪", "ok");
+  } catch (e) {
+    card.querySelector(".acct-shops").textContent = "店铺加载失败（稍后自动重试）";
+    setStatus(a, "在线，店铺加载失败", "");
+  }
+  updateSubmitBtn();
+}
+
+// 2026-08-15 修复：从 localStorage 恢复店铺列表时【标记为旧缓存】——
+//   不再直接恢复为正式店铺（旧缓存可能来自污染期/后端已更新），
+//   恢复内容仅作提示展示，不写回 state.shops（不参与 shopsReady 判定，
+//   提交按钮仍锁定），用户必须点「加载全部店铺」拿到后端最新列表才能提交。
+function restoreShopsFromStorage() {
+  for (const a of ACCOUNTS) {
+    try {
+      const saved = localStorage.getItem("unified_shops_" + a.name);
+      if (saved) {
+        const names = JSON.parse(saved);
+        if (Array.isArray(names) && names.length) {
+          const card = document.getElementById("card_" + a.name);
+          const el = card.querySelector(".acct-shops");
+          // 展示旧缓存（仅供查看，标注过期，不写回 state.shops）
+          el.innerHTML = `<div class="shop-none" style="color:#d46b08">
+            ⚠️ 有旧缓存列表（${names.length} 家，可能已过期）<br>
+            <button class="btn secondary" style="margin-top:6px;font-size:12px"
+                    onclick="loadShops(findAccount('${a.name}'))">点击重新加载店铺</button>
+          </div>`;
+          const tools = document.getElementById("tools_" + a.name);
+          if (tools) tools.style.display = "none";
+        }
+      }
+    } catch (e) {}
+  }
+}
+
+// 辅助：按账号名找 ACCOUNTS 条目（供旧缓存提示按钮调用）
+function findAccount(name) {
+  return ACCOUNTS.find(a => a.name === name) || {name: name, port: 0};
+}
+
+// ==================== 店铺勾选（2026-08-15 新增：选择需要的店铺导出） ====================
+function renderShopCheckboxes(a) {
+  const state = accountStates[a.name];
+  const card = document.getElementById("card_" + a.name);
+  const el = card.querySelector(".acct-shops");
+  const tools = document.getElementById("tools_" + a.name);
+  if (!state.shops.length) {
+    el.innerHTML = `<div class="shop-none">未发现店铺</div>`;
+    if (tools) tools.style.display = "none";
+    return;
+  }
+  // 默认全选（用户可取消不需要的店铺）
+  el.innerHTML = state.shops.map(s =>
+    `<label class="shop-cb"><input type="checkbox" data-shop="${encodeURIComponent(s.name)}" checked onchange="updateShopCount('${a.name}')">${s.name}</label>`
+  ).join("");
+  if (tools) tools.style.display = "flex";
+  updateShopCount(a.name);
+}
+
+// 全选 / 清空某账号的店铺勾选
+function checkAllShops(name, checked) {
+  const card = document.getElementById("card_" + name);
+  card.querySelectorAll(".acct-shops input[type=checkbox]").forEach(cb => cb.checked = checked);
+  updateShopCount(name);
+}
+
+// 更新已选店铺数量显示
+function updateShopCount(name) {
+  const card = document.getElementById("card_" + name);
+  const n = card.querySelectorAll(".acct-shops input[type=checkbox]:checked").length;
+  const el = document.getElementById("scnt_" + name);
+  if (el) el.textContent = `已选 ${n} 家`;
+}
+
+// 获取某账号勾选的店铺名数组
+function getCheckedShops(name) {
+  const card = document.getElementById("card_" + name);
+  const names = [];
+  card.querySelectorAll(".acct-shops input[type=checkbox]:checked").forEach(cb => {
+    try { names.push(decodeURIComponent(cb.dataset.shop)); } catch (e) { names.push(cb.dataset.shop); }
+  });
+  return names;
+}
+
+function setStatus(a, msg, cls) {
+  const el = document.querySelector(`#card_${a.name} .acct-status`);
+  if (el) { el.textContent = msg; el.className = "acct-status" + (cls ? " " + cls : ""); }
+}
+
+// ==================== 统一提交（2026-08-15 串行执行：一次只采 1 个账号） ====================
+// 2026-08-15 20:30 用户要求：多账号改为【一个账号一个账号串行】——
+//   与单账号导出过程完全一致（一次只用一个账号的登录态），
+//   上一个账号导出完毕自动切到下一个账号继续（连接功能）。
+//   彻底杜绝多账号并行 → 同 IP 多会话 → 风控（8/15 两次事故根因）。
+const BATCH_SIZE = 1;
+
+async function submitAll() {
+  if (running) return;
+  // 2026-08-15 硬性门槛：店铺未全部加载完成前禁止提交（双保险：按钮已禁用 + 此处兜底）
+  if (!shopsReady) {
+    alert("⚠️ 请先点击「🔄 加载全部店铺（逐个进行）」按钮，等待所有在线账号店铺显示后再提交。\n这是为了防止并发触发风控。");
+    return;
+  }
+  const startDate = document.getElementById("startDate").value;
+  const endDate = document.getElementById("endDate").value;
+  if (selectedTasks.size === 0) { alert("请至少选择一个导出任务"); return; }
+  // 2026-08-15 账号中心为实时数据，无需日期；仅财务任务需要
+  const needsDate = [...selectedTasks].some(t => t !== "account_center");
+  if (needsDate && (!startDate || !endDate)) { alert("请选择日期范围"); return; }
+
+  const online = ACCOUNTS.filter(a => accountStates[a.name].online);
+  if (online.length === 0) { alert("没有在线实例，请先启动各账号实例"); return; }
+
+  // 2026-08-15 新增：只提交勾选了店铺的账号（未勾选任何店铺的账号自动跳过）
+  const selected = online.filter(a => getCheckedShops(a.name).length > 0);
+  if (selected.length === 0) {
+    alert("⚠️ 请至少勾选一个账号的店铺（每个账号卡片里可勾选需要的店铺）再提交。");
+    return;
+  }
+  // 2026-08-17 修复（P-B12 假数据风险）：店铺发现失败的账号禁止提交（兜底店铺不可采）
+  const unreliable = selected.filter(a => accountStates[a.name].shopsUnreliable);
+  if (unreliable.length > 0) {
+    alert("⚠️ 以下账号店铺发现失败（显示的是全局兜底店铺，含示例占位数据，不可采集）：\n" +
+          unreliable.map(a => "· " + a.name).join("\n") +
+          "\n\n请先确认 9222 浏览器已登录这些账号，点击「🔄 加载全部店铺」成功后（状态为「店铺就绪」）再提交。");
+    return;
+  }
+  const skipped = online.filter(a => getCheckedShops(a.name).length === 0);
+
+  // 2026-08-15 串行：selected 每个账号逐个执行（BATCH_SIZE=1）
+  const batches = [];
+  for (let i = 0; i < selected.length; i += BATCH_SIZE) {
+    batches.push(selected.slice(i, i + BATCH_SIZE));
+  }
+
+  const shopSummary = selected.map(a => `${a.name}（${getCheckedShops(a.name).length}家）`).join("、");
+  const dateLabel = needsDate ? `日期：${startDate} ~ ${endDate}` : "日期：实时数据（账号中心）";
+  // 2026-08-17 修复（P-A1）：attach 复用模式仅 9222 当前登录账号可执行，多账号时预先提示
+  const attachOn = document.getElementById("attachMode").checked;
+  const attachHint = attachOn && selected.length > 1
+    ? `\n⚠️ 复用模式仅 9222 浏览器当前登录的账号可执行；其余账号会被拒绝（请先切换浏览器登录，或取消勾选复用）\n`
+    : "";
+  if (!confirm(`将【串行】采集 ${selected.length} 个账号（一次只采 1 个，共 ${batches.length} 步）：\n执行顺序：${selected.map(a=>a.name).join(" → ")}\n${shopSummary}\n${dateLabel}\n任务：${[...selectedTasks].map(t=>TASK_META[t]||t).join("、")}${attachHint}${skipped.length ? `\n⚠️ 以下账号未勾选店铺，将跳过：${skipped.map(a=>a.name).join("、")}\n` : ""}\n\n⚠️ 串行执行：当前账号完成后再自动开始下一账号（防风控）。确认开始？`)) return;
+
+  running = true;
+  // 2026-08-17 审查修复P7：串行标记持久化——刷新/关闭页面后能提示"任务可能未完成"
+  try {
+    localStorage.setItem("unified_serial_running", JSON.stringify({
+      accounts: selected.map(a => a.name),
+      time: new Date().toLocaleTimeString(),
+    }));
+  } catch (e) {}
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true; btn.classList.add("running"); btn.textContent = "⏳ 分批执行中...";
+  document.getElementById("summaryBar").style.display = "flex";
+  document.getElementById("summarySpinner").style.display = "inline-block";
+
+  const mode = document.querySelector('input[name="taxMode"]:checked')?.value || "quarter";
+  let totalDone = 0;
+  // 2026-08-18 修复（盘点合并）：本次提交成功的账号列表（最后统一合并总盘点）
+  const submittedAccounts = [];
+  // 2026-08-18 复检修复（P-C 衔接汇总）：提交失败的账号及原因（结束后汇总提示）
+  const failedAccounts = [];
+
+  // 2026-08-18 复检修复（显示 Bug-C）：整体异常保护——
+  //   原逻辑任一步 JS 抛错（如 fetchT 异常、渲染错误）会让 running 卡死：
+  //   按钮永久禁用、串行标记残留、进度栏停住。现 finally 兜底复位。
+  try {
+  // 逐账号串行执行：前一个账号完成后才启动下一个
+  for (let bi = 0; bi < batches.length; bi++) {
+    const batch = batches[bi];
+    document.getElementById("summaryText").textContent =
+      `第 ${bi+1}/${batches.length} 个：${batch.map(a=>a.name).join("、")}（正在提交）`;
+    document.getElementById("summaryProg").textContent = `${totalDone}/${selected.length}`;
+
+    // 提交本批
+    const batchResults = await Promise.all(batch.map(async (a) => {
+      const state = accountStates[a.name];
+      const card = document.getElementById("card_" + a.name);
+      card.classList.remove("online"); card.classList.add("busy");
+      setStatus(a, "提交中...", "");
+      try {
+        // 2026-08-15 修复：店铺未加载（空）时拒绝提交，防止空店铺/兜底店铺误采集
+        if (!state.shops || state.shops.length === 0) {
+          setStatus(a, "❌ 请先点击「加载全部店铺」后再提交", "err");
+          return {name: a.name, ok: false, error: "店铺未加载"};
+        }
+        // 2026-08-15 新增：只提交勾选的店铺
+        const checkedShops = getCheckedShops(a.name);
+        if (checkedShops.length === 0) {
+          setStatus(a, "⏭️ 未勾选店铺，跳过", "");
+          return {name: a.name, ok: true, skipped: true};
+        }
+        state.pendingShops = checkedShops;  // 供进度条按实际提交店铺数计算
+        const payload = {
+          account: a.name,
+          shop_name: checkedShops[0],
+          shops: checkedShops,
+          start_date: startDate,
+          end_date: endDate,
+          tasks: [...selectedTasks],
+          mode: mode,
+          // 2026-08-17 审查修复P1：复用可控浏览器采集（默认勾选；后端有 UID 校验兜底）
+          attach: document.getElementById("attachMode").checked ? 9222 : 0,
+          // 2026-08-18 修复（盘点多账号累计丢失）：控制台串行只落盘不合并，
+          //   全部账号完成后统一调用 /api/merge_pandian 合并一次（防逐账号覆盖）
+          pan_defer_merge: true,
+        };
+        const res = await fetchT(`http://127.0.0.1:${a.port}/api/export`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload),
+          // 2026-08-17 审查修复P5：15s → 60s（后端 discover 店铺可能 30-60s，15s 会误超时）
+        }, 60000);
+        const data = await res.json();
+        if (data.code === 0) {
+          // 2026-08-18 修复（盘点合并）：记录提交成功账号，供最后统一合并总盘点
+          submittedAccounts.push(a.name);
+          setStatus(a, "✅ 任务已提交，执行中...", "ok");
+          return {name: a.name, ok: true};
+        } else {
+          setStatus(a, "❌ " + (data.message || "提交失败"), "err");
+          return {name: a.name, ok: false, error: data.message};
+        }
+      } catch (e) {
+        setStatus(a, "❌ 提交异常：" + e.message, "err");
+        return {name: a.name, ok: false, error: e.message};
+      }
+    }));
+
+    // ===== 衔接处理（2026-08-18 复检修复 P-B）：按提交结果分流 =====
+    // 只有【真正提交成功】的账号才等待完成 + 查 partial；
+    // 提交失败（400/网络异常）的账号实例可能空闲或正在跑旧任务——
+    // 若仍执行 waitBatchDone 会误等旧任务、partial 检查会读到旧任务结果（误导）。
+    const batchSubmitted = batchResults.filter(r => r && r.ok && !r.skipped);
+    const batchFailed = batchResults.filter(r => r && r.ok === false);
+    batchFailed.forEach(r => failedAccounts.push(`${r.name}（${String(r.error || "").slice(0, 40)}）`));
+
+    if (batchSubmitted.length > 0) {
+      // 等待本账号完成（轮询该实例 running=false）
+      document.getElementById("summaryText").textContent =
+        `第 ${bi+1}/${batches.length} 个账号采集执行中：${batchSubmitted.map(a=>a.name).join("、")}`;
+      await waitBatchDone(batchSubmitted);
+
+      // 2026-08-17 修复（用户痛点：导出到一半判定完成）：检测部分完成（partial）——
+      //   后端在成功店数 < 提交店数时追加 partial 结果；前端据此明确警告，不再静默"完成"
+      // 2026-08-18 方案B：区分两种「部分」——
+      //   partial_quarters=部分季度/月份为空（正常业务，service 返回，仅提示条）
+      //   partial=部分店铺未完成（异常，需关注）
+      for (const a of batchSubmitted) {
+        try {
+          const sres = await fetchT(`http://127.0.0.1:${a.port}/api/status`, {}, 5000);
+          const sdata = await sres.json();
+          const rs = (sdata.data?.last_result?.results) || [];
+          const partial = rs.find(r => r.partial);
+          const partialQ = rs.find(r => r.partial_quarters);
+          if (partial) {
+            setStatus(a, "⚠️ " + (partial.error || "部分完成（未采完所有店铺）"), "warn");
+          } else if (partialQ) {
+            // 2026-08-18 方案B：部分季度空=正常业务（空季度提示条已由后端弹出），
+            //   仅温和提示不标警告，避免与"店铺未完成"混淆
+            const qNames = (partialQ.quarter || "").split("、").join("、");
+            setStatus(a, `ℹ️ 部分季度/月份无数据（${qNames}），文件已正常导出`, "");
+          }
+        } catch (e) {}
+      }
+    } else {
+      // 本批无成功提交（全失败/全跳过）→ 不等待，直接衔接下一账号
+      if (batchFailed.length) {
+        document.getElementById("summaryText").textContent =
+          `第 ${bi+1}/${batches.length} 个账号提交失败（${batchFailed.map(r=>r.name).join("、")}），自动继续下一账号`;
+      }
+    }
+
+    totalDone += batch.length;
+    document.getElementById("summaryProg").textContent = `${totalDone}/${selected.length}`;
+
+    // 账号间间隔（风控友好）
+    if (bi < batches.length - 1) {
+      document.getElementById("summaryText").textContent =
+        `账号 ${batch.map(a=>a.name).join("、")} 完成，等待 15 秒后自动开始下一个账号...`;
+      await new Promise(r => setTimeout(r, 15000));
+    }
+  }
+
+  // 全部账号串行完成
+  document.getElementById("summarySpinner").style.display = "none";
+  // 2026-08-18 复检修复（P-C 衔接汇总）：提交失败的账号明确提示（不再只靠卡片）
+  const failedTip = failedAccounts.length
+    ? ` · ⚠️ ${failedAccounts.length} 个账号未执行：${failedAccounts.join("；")}`
+    : "";
+  // 2026-08-18 修复（盘点多账号累计丢失）：账号中心延迟合并——
+  //   全部账号串行完成后，调用本机 /api/merge_pandian 触发一次总合并
+  if (selectedTasks.has("account_center")) {
+    try {
+      document.getElementById("summaryText").textContent = "正在合并全部账号盘点数据...";
+      // 2026-08-18 修复（盘点合并）：只合并本次提交成功的账号，残留中间文件一并清理
+      const mres = await fetchT(`${location.origin}/api/merge_pandian`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({accounts: submittedAccounts}),
+      }, 30000);
+      const mdata = await mres.json();
+      document.getElementById("summaryText").textContent =
+        "全部账号串行任务结束 · " + (mdata.message || "盘点合并完成") + failedTip;
+    } catch (e) {
+      document.getElementById("summaryText").textContent =
+        "全部账号串行任务结束（盘点合并失败，可稍后在单账号页重试）" + failedTip;
+    }
+  } else {
+    document.getElementById("summaryText").textContent = "全部账号串行任务结束（详见各账号卡片）" + failedTip;
+  }
+  document.getElementById("summaryProg").textContent = `${selected.length}/${selected.length}`;
+  } catch (e) {
+    // 2026-08-18 复检修复（显示 Bug-C）：异常中断兜底——复位按钮/标记，提示重试
+    console.error("[多账号串行] 执行异常:", e);
+    document.getElementById("summarySpinner").style.display = "none";
+    document.getElementById("summaryText").textContent =
+      "⚠️ 串行执行异常中断：" + (e.message || e) + "（按钮已恢复，可检查卡片状态后重试）";
+  } finally {
+    btn.classList.remove("running");
+    running = false;
+    // 2026-08-17 审查修复P7：任务结束清除串行标记（异常中断也清除）
+    try { localStorage.removeItem("unified_serial_running"); } catch (e) {}
+  }
+  updateSubmitBtn();
+}
+
+// ==================== 统一 fetch（2026-08-18 复检修复 P-E） ====================
+// 原生 fetch 不支持 timeout 选项（此前各处 {timeout:xxx} 实际无效），
+// 改为 AbortController 实现真超时（与单账号页 index.html 一致）。
+async function fetchT(url, opts = {}, timeoutMs = 30000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, {...opts, signal: ctrl.signal});
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 等待指定批次账号全部执行完成（running 全部为 false）
+// 2026-08-17 审查修复P4：加 10 分钟超时上限——实例崩溃/卡死时避免前端无限等待
+// 2026-08-18 复检修复（P-D 衔接中断快速检测）：fetch 连续失败 6 次（约 18s）
+//   → 判定实例已崩溃/离线，提前结束等待并提示（原逻辑必须等满 10 分钟）
+function waitBatchDone(batch) {
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const MAX_WAIT = 10 * 60 * 1000; // 10 分钟
+    let consecFail = 0;
+    const iv = setInterval(async () => {
+      // 超时保护：实例若崩溃，轮询 fetch 一直失败 → 原先会无限等，现强制结束并提示
+      if (Date.now() - startedAt > MAX_WAIT) {
+        clearInterval(iv);
+        for (const a of batch) {
+          setStatus(a, "⚠️ 等待超时（10分钟，可能实例异常），请检查该实例状态", "err");
+        }
+        resolve();
+        return;
+      }
+      let allDone = true;
+      for (const a of batch) {
+        try {
+          const res = await fetchT(`http://127.0.0.1:${a.port}/api/status`, {}, 5000);
+          const data = await res.json();
+          const info = data.data || {};
+          if (info.running) { allDone = false; break; }
+          consecFail = 0;  // 实例可访问 → 复位连续失败计数
+        } catch (e) {
+          allDone = false;
+          consecFail++;
+          if (consecFail >= 6) {  // 连续约 18s 不可访问 → 实例崩溃/离线
+            clearInterval(iv);
+            for (const a of batch) {
+              setStatus(a, "⚠️ 实例疑似崩溃/离线（连续无响应），任务可能中断，请检查该实例", "err");
+            }
+            resolve();
+            return;
+          }
+          break;
+        }
+      }
+      if (allDone) { clearInterval(iv); resolve(); }
+    }, 3000);
+  });
+}
+
+// ==================== 通用轮询（2026-08-15 重构：统一渲染实时进度） ====================
+// 修复：原 pollAll 只更新在线状态、pollResults 只在提交后启动——刷新页面后进度丢失。
+// 现改为 pollAll 每 3 秒承担全部渲染：在线状态 + 任务进度（店铺名/进度条/完成统计），
+// 页面刷新后也能立即看到各账号任务状态。
+let lastRunningFlag = {};  // 记录上次 running 状态，用于检测任务刚结束
+
+async function pollAll() {
+  for (const a of ACCOUNTS) {
+    const state = accountStates[a.name];
+    const card = document.getElementById("card_" + a.name);
+    try {
+      const res = await fetchT(`http://127.0.0.1:${a.port}/api/status`, {}, 3000);
+      const data = await res.json();
+      const info = data.data || {};
+      const wasOnline = state.online;
+      state.online = true;
+      if (!wasOnline) {
+        card.classList.remove("offline"); card.classList.remove("busy"); card.classList.add("online");
+      }
+      if (info.running) {
+        // ===== 任务执行中：渲染进度 =====
+        card.classList.remove("online"); card.classList.add("busy");
+        renderProgress(a, info);
+      } else {
+        // ===== 任务空闲/刚结束 =====
+        card.classList.remove("busy");
+        if (wasOnline || lastRunningFlag[a.name]) {
+          card.classList.add("online");
+        }
+        // 有最近结果 → 渲染完成情况（任务刚结束或刷新后恢复显示）
+        const last = info.last_result;
+        if (last && last.results && last.results.length) {
+          renderFinished(a, last);
+        } else if (!lastRunningFlag[a.name]) {
+          // 空闲无结果：隐藏进度条，保持简洁
+          hideProgress(a);
+        }
+        lastRunningFlag[a.name] = false;
+      }
+    } catch (e) {
+      if (state.online) {
+        state.online = false;
+        card.classList.remove("online"); card.classList.remove("busy"); card.classList.add("offline");
+        card.querySelector(".auth").textContent = "离线";
+      }
+      lastRunningFlag[a.name] = false;
+    }
+  }
+  refreshOnlineCount();
+  updateSubmitBtn();
+}
+
+// ===== 渲染执行中进度（店铺名/进度条/成功失败数） =====
+function renderProgress(a, info) {
+  const state = accountStates[a.name];
+  const prog = info.progress || [];
+  lastRunningFlag[a.name] = true;
+
+  // 统计已完成店铺（progress 中有 shop 字段的条目按店铺去重）
+  const doneShops = new Set();
+  let okCount = 0, failCount = 0;
+  let lastShop = "";
+  for (const p of prog) {
+    if (p.shop) {
+      doneShops.add(p.shop);
+      lastShop = p.shop;
+      if (p.success) okCount++; else failCount++;
+    } else {
+      // 无 shop 的条目（如预检失败）按任务级失败计数
+      if (!p.success) failCount++;
+    }
+  }
+  // 总店铺数：优先用本次提交的勾选店铺数；其次用已加载/恢复的店铺列表；否则用 task 字段推断
+  let totalShops = (state.pendingShops && state.pendingShops.length) ? state.pendingShops.length : state.shops.length;
+  if (!totalShops) {
+    const t = info.task || "";
+    const m = t.match(/、/g);
+    totalShops = m ? m.length + 1 : (t ? 1 : 0);
+  }
+  const done = doneShops.size;
+
+  // 更新进度条
+  const wrap = document.getElementById("prog_" + a.name);
+  const fill = document.getElementById("fill_" + a.name);
+  const ptext = document.getElementById("ptext_" + a.name);
+  if (wrap) {
+    wrap.classList.add("show");
+    const pct = totalShops ? Math.min(100, Math.round(done / totalShops * 100)) : 0;
+    fill.style.width = pct + "%";
+    // 当前正在处理的店铺：最近一条进度记录的店铺
+    const curTxt = lastShop ? `正在处理：<span class="cur">${lastShop}</span>` : "正在处理中...";
+    ptext.innerHTML = `${curTxt}<br>已完成 ${done}/${totalShops} 家店（✓成功 ${okCount} ✗失败 ${failCount}）`;
+  }
+  // 状态行
+  setStatus(a, "🔄 执行中...", "");
+}
+
+// ===== 渲染任务完成结果（成功文件/失败原因） =====
+// 2026-08-18 复检修复（显示 Bug-B/D）：
+//   ① partial（部分完成）记录单独识别，不混入店铺失败统计（原来显示
+//     「⚠️ 完成 7 / 失败 1」+「❌ (任务)」语义混乱）；
+//   ② 主状态优先显示 partial 警告（warn），防止被后续轮询覆盖；
+//   ③ 结果区标注结果时间（刷新后用户能分辨是历史结果而非本次）。
+// 2026-08-18 方案B：区分 partial（店铺未完成=警告）与 partial_quarters
+//   （部分季度/月份空=正常业务，温和提示，不混入失败统计）
+function renderFinished(a, last) {
+  const results = last.results || [];
+  const partialRec = results.find(r => r.partial);
+  const partialQRec = results.find(r => r.partial_quarters);
+  const normal = results.filter(r => !r.partial && !r.partial_quarters);
+  const ok = normal.filter(r => r.success);
+  const fail = normal.filter(r => !r.success);
+  const files = ok.map(r => r.file).filter(Boolean);
+  const card = document.getElementById("card_" + a.name);
+
+  hideProgress(a);
+  const resultEl = card.querySelector(".acct-result");
+  resultEl.classList.add("show");
+  // 结果时间标注（区分历史结果与本次提交）
+  const timeLine = last.time ? `<div style="color:#a0a6b0;font-size:11px;margin-bottom:4px">⏱ 上次结果时间：${last.time}</div>` : "";
+  // 2026-08-15 归档文件夹结果（archived=True，资金账单/千川流水）：按 folder 动态显示
+  const archived = ok.filter(r => r.archived);
+  let folderLine = "";
+  if (archived.length) {
+    const lines = archived.map(r => {
+      const fd = r.folder || "";
+      const folderName = (fd && fd.includes("千川流水")) ? "千川流水" : (fd && fd.includes("资金账单")) ? "资金账单" : (fd || "");
+      return folderName ? `📁 ${folderName}已归档：<b>${fd}</b>（${r.files ? r.files.length : 0} 个店铺文件）` : "";
+    }).filter(Boolean);
+    if (lines.length) folderLine = lines.join("<br>") + "<br>";
+  }
+  // 展示各店铺完成情况（按店铺分组；跳过归档/partial/partial_quarters 汇总条目避免重复计数）
+  const byShop = {};
+  for (const r of normal) {
+    if (r.archived) continue;
+    const sn = r.shop || "(任务)";
+    if (!byShop[sn]) byShop[sn] = {ok: 0, fail: 0, files: []};
+    if (r.success) { byShop[sn].ok++; if (r.file) byShop[sn].files.push(r.file); }
+    else byShop[sn].fail++;
+  }
+  let shopLines = Object.keys(byShop).map(sn => {
+    const s = byShop[sn];
+    const mark = s.fail === 0 ? "✅" : (s.ok === 0 ? "❌" : "⚠️");
+    return `${mark} ${sn}（成功${s.ok}/失败${s.fail}）`;
+  }).join("<br>");
+
+  // 2026-08-18 方案B：两种「部分」提示行分开——
+  //   partial=店铺未完成（橙色醒目警告）；partial_quarters=部分季度/月空（灰色温和提示）
+  const partialLine = partialRec
+    ? `<div style="color:#d48806;font-weight:600;margin-bottom:4px">⚠️ ${(partialRec.error || "部分完成（未采完所有店铺）")}</div>`
+    : "";
+  const partialQLine = partialQRec
+    ? `<div style="color:#a0a6b0;font-weight:500;margin-bottom:4px">ℹ️ 部分季度/月份无数据（${(partialQRec.quarter || "").split("、").join("、")}），文件已正常导出</div>`
+    : "";
+
+  resultEl.innerHTML = timeLine + partialLine + partialQLine + folderLine +
+    (files.length ? `📄 共 ${files.length} 个导出文件<br>` : "") +
+    shopLines +
+    (fail.length ? `<br>❌ 失败原因：${fail.slice(0,3).map(r=>(r.error||r.task||"").slice(0,60)).join("; ")}` : "");
+
+  // 主状态：partial（店铺未完成）优先 warn；partial_quarters 正常不标警告
+  if (partialRec) {
+    setStatus(a, "⚠️ 部分完成（未采完所有店铺），详见下方提示", "warn");
+  } else if (partialQRec) {
+    setStatus(a, `ℹ️ 完成（部分季度/月份无数据：${(partialQRec.quarter || "").split("、").join("、")}）`, ok.length && !fail.length ? "ok" : "err");
+  } else {
+    setStatus(a, ok.length && !fail.length ? "✅ 全部完成" : `⚠️ 完成 ${ok.length} / 失败 ${fail.length}`, ok.length && !fail.length ? "ok" : "err");
+  }
+}
+
+function hideProgress(a) {
+  const wrap = document.getElementById("prog_" + a.name);
+  if (wrap) wrap.classList.remove("show");
+}
+
+function refreshOnlineCount() {
+  const n = ACCOUNTS.filter(a => accountStates[a.name].online).length;
+  document.getElementById("onlineCount").textContent = n;
+}
+
+init();
+</script>
+</body>
+</html>

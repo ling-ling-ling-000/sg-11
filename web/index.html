@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>下载导出账单软件</title>
+<style>
+:root {
+  --primary: #2b6de8;
+  --primary-dark: #1d57c4;
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --border: #e2e6ee;
+  --text: #1f2329;
+  --text-2: #646a73;
+  --green: #00b42a;
+  --red: #f53f3f;
+  --orange: #ff7d00;
+  --radius: 10px;
+  --shadow: 0 2px 10px rgba(31, 35, 41, .07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6; font-size: 15px;
+  padding: 24px 16px 60px;
+}
+.container { max-width: 100%; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+
+/* 头部 */
+.header {
+  background: linear-gradient(135deg, #2b6de8, #4e8ef7);
+  color: #fff; border-radius: var(--radius); padding: 22px 24px;
+  margin-bottom: 20px; box-shadow: 0 4px 16px rgba(43,109,232,.22);
+}
+.header h1 { font-size: 20px; font-weight: 700; }
+.header p { font-size: 13px; opacity: .9; margin-top: 6px; }
+/* 2026-08-18 修复（功能连接）：多账号统一控制台入口（单账号页 ↔ 控制台双向导航） */
+.unified-link {
+  display: inline-block; background: rgba(255,255,255,.16); color: #fff;
+  padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
+  text-decoration: none; white-space: nowrap; border: 1px solid rgba(255,255,255,.35);
+  transition: all .2s;
+}
+.unified-link:hover { background: rgba(255,255,255,.3); }
+
+/* 卡片 */
+.card {
+  background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+  box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px;
+  /* 2026-08-13 自适应窗口：卡片跟随容器宽度（用户要求页面随浏览器放大而铺满，不留白） */
+  width: 100%; box-sizing: border-box;
+}
+.card h2 { font-size: 15px; margin-bottom: 12px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.card h2 .step {
+  background: var(--primary); color: #fff; width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+}
+.card h2 .hint { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: auto; }
+
+label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+select, input {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 14px; background: #fff; color: var(--text); outline: none;
+  transition: border-color .2s;
+}
+select:focus, input:focus { border-color: var(--primary); }
+/* 2026-08-13 修复：全局 input{width:100%} 会把 checkbox/radio 拉伸整行，
+   导致勾选框与文字间出现巨大空隙 —— 单独重置 checkbox/radio 尺寸 */
+input[type="checkbox"], input[type="radio"] {
+  width: auto; height: auto; padding: 0; margin: 0; border: none; border-radius: 0;
+  flex: none;
+}
+.date-row { display: flex; gap: 10px; }
+.date-row > div { flex: 1; }
+
+/* 任务选择 */
+.tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.task-item {
+  border: 2px solid var(--border); border-radius: 8px; padding: 12px 14px;
+  cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 10px;
+  font-size: 14px; user-select: none;
+}
+.task-item:hover { border-color: var(--primary); }
+.task-item.active { border-color: var(--primary); background: #eaf1fe; color: var(--primary); font-weight: 600; }
+.task-item .ck {
+  width: 18px; height: 18px; border: 2px solid #b8c0cc; border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+  transition: all .2s;
+}
+.task-item.active .ck { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* 按钮 */
+.btn {
+  width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 16px; font-weight: 700;
+  background: var(--primary); color: #fff; cursor: pointer; transition: all .2s;
+}
+.btn:hover { background: var(--primary-dark); }
+.btn:disabled { background: #a8b8d8; cursor: not-allowed; }
+.btn.running { background: var(--orange); }
+
+/* 状态与结果 */
+.status-bar {
+  display: none; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;
+  font-size: 14px; align-items: center; gap: 10px;
+}
+.status-bar.show { display: flex; }
+.status-bar.loading { background: #e8f3ff; color: var(--primary); }
+.status-bar.ok { background: #e8ffea; color: var(--green); }
+.status-bar.err { background: #ffece8; color: var(--red); }
+
+/* 文件列表 */
+.files { margin-top: 8px; }
+.file-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+  background: #fafbfd;
+}
+.file-item .icon { font-size: 20px; }
+.file-item .info { flex: 1; min-width: 0; }
+.file-item .info .name { font-size: 14px; font-weight: 600; word-break: break-all; }
+.file-item .info .meta { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.file-item a {
+  background: var(--primary); color: #fff; text-decoration: none; padding: 6px 14px;
+  border-radius: 6px; font-size: 13px; white-space: nowrap;
+}
+.file-item a:hover { background: var(--primary-dark); }
+
+.empty { text-align: center; color: var(--text-2); font-size: 13px; padding: 20px 0; }
+.tip { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.spinner {
+  width: 16px; height: 16px; border: 2px solid #b8d4ff; border-top-color: var(--primary);
+  border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+      <div style="flex:1; min-width:220px">
+        <h1>📊 下载导出账单软件</h1>
+        <p>抖店资金账单 / 涉税信息 / 账号中心 / 千川流水对账 — 一键导出 WPS 表格</p>
+      </div>
+      <!-- 2026-08-18 修复（功能连接）：多账号统一控制台入口 -->
+      <a href="/unified" class="unified-link">🎛️ 多账号统一控制台</a>
+    </div>
+  </div>
+
+  <!-- 状态栏 -->
+  <div class="status-bar" id="statusBar">
+    <span class="spinner" id="statusSpinner"></span>
+    <span id="statusText"></span>
+  </div>
+
+  <!-- 1. 账号 -->
+  <div class="card">
+    <h2><span class="step">1</span> 选择账号 <span class="hint">✓=已登录 ✗=需登录</span></h2>
+    <select id="accountSel" onchange="loadShops()">
+      <option value="">加载中...</option>
+    </select>
+  </div>
+
+  <!-- 2. 店铺（2026-08-12 多选：搜索过滤 + 勾选列表，支持多店铺批量导出） -->
+  <div class="card">
+    <h2><span class="step">2</span> 选择店铺 <span class="hint">搜索过滤后勾选，可多选</span></h2>
+    <input type="text" id="shopSel" placeholder="输入关键词过滤店铺…" autocomplete="off" oninput="filterShops()" style="width:100%">
+    <div class="hint" id="shopMatchHint" style="margin-top:4px"></div>
+    <div id="shopCheckList" style="display:none; max-height:260px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:6px; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:2px 16px"></div>
+    <div class="tip" style="margin-top:6px">
+      <label style="display:flex; align-items:center; gap:2px; margin-right:12px"><input type="checkbox" id="selectAllShops" onchange="toggleAllShops()"> 全选本账号店铺</label>
+      <span class="hint" id="clearShopsBtn" onclick="clearSelectedShops()" style="cursor:pointer">✕ 清空已选</span>
+      <span class="hint" id="shopSelCount" style="cursor:default; margin-left:8px">已选 0 家</span>
+    </div>
+  </div>
+
+  <!-- 3. 日期（账号中心为实时数据，仅财务任务需要日期） -->
+  <div class="card" id="dateCard">
+    <h2><span class="step">3</span> 日期范围</h2>
+    <div class="date-row">
+      <div><label>开始日期</label><input type="date" id="startDate"></div>
+      <div><label>结束日期</label><input type="date" id="endDate"></div>
+    </div>
+    <div style="color:#888;font-size:12px;margin-top:6px;display:none" id="dateHint">
+      ℹ️ 账号中心为实时数据，无需选择日期
+    </div>
+    <div style="color:#888;font-size:12px;margin-top:6px;display:none" id="dateLinkHint">
+      ℹ️ 资金账单与千川流水共用此日期范围（同时启用时日期一致）
+    </div>
+  </div>
+
+  <!-- 4. 任务 -->
+  <div class="card">
+    <h2><span class="step">4</span> 导出任务</h2>
+    <div class="tasks" id="taskList"></div>
+    <div class="tip">💡 全部导出 = 四个任务依次执行</div>
+    <!-- 涉税导出模式（2026-08-08 用户确认方案C：季度汇总 / 按月拆分） -->
+    <div class="tip" id="taxModeTip" style="display:none">
+      <div>涉税导出模式：</div>
+      <label style="display:flex; align-items:center; gap:2px; margin:2px 0 2px 10px"><input type="radio" name="taxMode" value="quarter" checked> 季度汇总</label>
+      <label style="display:flex; align-items:center; gap:2px; margin:2px 0 2px 10px"><input type="radio" name="taxMode" value="month"> 按月拆分</label>
+    </div>
+    <!-- 2026-08-12 多店铺导出模式；2026-08-15 用户变更：不再合并成一张表，
+         资金账单每店一文件入「资金账单」文件夹、千川流水每店一文件入「千川流水」文件夹 -->
+    <div class="tip" id="exportModeTip" style="display:none">
+      <div>导出方式（已选 <span id="modeShopCount">1</span> 家店）：</div>
+      <label style="display:flex; align-items:center; gap:2px; margin:2px 0 2px 10px"><input type="radio" name="exportMode" value="detail" checked> 每店单独文件（资金账单→「资金账单」文件夹，千川流水→「千川流水」文件夹）</label>
+    </div>
+    <!-- 2026-08-11 复用模式：连接受控浏览器（9222）采集，零新会话（风控最优） -->
+    <div class="tip">
+      <label style="display:flex; align-items:center; gap:2px"><input type="checkbox" id="attachMode" checked> 复用当前受控浏览器（9222）采集（零新会话，不可用时自动独立采集）</label>
+    </div>
+  </div>
+
+  <!-- 导出按钮（2026-08-13 自适应窗口宽度） -->
+  <button class="btn" id="exportBtn" onclick="startExport()" style="width:100%; box-sizing:border-box">🚀 开始导出</button>
+
+  <!-- 5. 文件 -->
+  <div class="card">
+    <h2>
+      <span class="step">5</span> 导出文件
+      <span class="hint" id="delBtn" onclick="toggleDeleteMode()" style="cursor:pointer; margin-left:4px; padding:2px 10px; border:1px solid var(--border); border-radius:4px; font-size:12px">🗑 删除</span>
+      <span class="hint" id="selectAllBtn" onclick="toggleSelectAll()" title="勾选/取消勾选全部文件" style="cursor:pointer; margin-left:4px; padding:2px 10px; border:1px solid var(--border); border-radius:4px; font-size:12px">☑ 全选</span>
+      <span class="hint" onclick="loadFiles()" style="cursor:pointer">↻ 刷新</span>
+    </h2>
+    <div class="files" id="fileList"><div class="empty">加载中...</div></div>
+  </div>
+
+  <div class="tip" style="text-align:center; margin-top:20px">
+    下载导出账单软件 v1.0 · 数据源：抖店后台 + 巨量千川
+  </div>
+</div>
+
+<script>
+// ==================== 工具 ====================
+const $ = id => document.getElementById(id);
+const TASKS = {
+  fund_bill: "资金账单导出",
+  tax_report: "涉税信息报送数据",
+  account_center: "账号中心截图数据",
+  qianchuan_bill: "千川流水对账",
+};
+
+// 财务功能账号（2026-08-10 用户确认：仅这些账号有资金账单/涉税/千川权限）
+// 前端标注用；新账号接入时在此追加
+// 2026-08-11 用户确认：上官-3 有财务权限，追加
+// 2026-08-16 用户确认：上官-5 有财务权限，追加
+const FINANCIAL_ACCOUNTS = ["上官", "上官-1", "上官-2", "上官-3", "上官-5"];
+
+let selectedTasks = new Set();
+
+function showStatus(type, text) {
+  const bar = $("statusBar");
+  bar.className = "status-bar show " + type;
+  $("statusSpinner").style.display = type === "loading" ? "" : "none";
+  $("statusText").textContent = text;
+  if (type !== "loading") setTimeout(() => bar.className = "status-bar", 6000);
+}
+
+async function api(url, opts) {
+  // 2026-08-17 审查修复P10：30s → 60s 超时（首次店铺发现可能 30-60s，30s 会误超时显示失败）
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctrl.signal });
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ==================== 初始化 ====================
+async function init() {
+  // 默认日期范围：近30天
+  const today = new Date();
+  const start = new Date(today); start.setDate(today.getDate() - 30);
+  $("startDate").value = fmt(start);
+  $("endDate").value = fmt(today);
+
+  // 任务选择器
+  const taskList = $("taskList");
+  taskList.innerHTML = "";
+  Object.entries(TASKS).forEach(([key, label]) => {
+    const div = document.createElement("div");
+    div.className = "task-item";
+    div.innerHTML = `<span class="ck">✓</span>${label}`;
+    div.onclick = () => toggleTask(div, key);
+    taskList.appendChild(div);
+  });
+  // 默认全选
+  document.querySelectorAll(".task-item").forEach(el => el.click());
+  // 2026-08-15 账号中心日期隐藏：默认全选后刷新一次可见性
+  updateDateCardVisibility();
+
+  await loadAccounts();
+  await loadFiles();
+}
+
+function fmt(d) { return d.toISOString().slice(0, 10); }
+
+// ==================== 账号/店铺（2026-08-12 多选） ====================
+let selectedShops = new Set();   // 已选店铺名集合（支持多店铺批量导出）
+let allShopNames = [];           // 当前账号全部店铺名
+
+async function loadAccounts() {
+  const data = await api("/api/accounts");
+  const sel = $("accountSel");
+  sel.innerHTML = "";
+  if (data.code !== 0 || !data.data.length) {
+    sel.innerHTML = '<option value="">无可用账号</option>';
+    return;
+  }
+  // 财务账号排前面，普通账号在后（2026-08-10 用户需求：前端标注财务功能）
+  const sorted = [...data.data].sort((a, b) => {
+    const fa = FINANCIAL_ACCOUNTS.includes(a.name) ? 0 : 1;
+    const fb = FINANCIAL_ACCOUNTS.includes(b.name) ? 0 : 1;
+    return fa - fb || a.name.localeCompare(b.name, "zh");
+  });
+  sorted.forEach(a => {
+    const isFin = FINANCIAL_ACCOUNTS.includes(a.name);
+    const opt = document.createElement("option");
+    opt.value = a.name;
+    opt.textContent = `${a.name} ${isFin ? "[财务] " : ""}${a.authenticated ? "✓" : "✗(需登录)"}`;
+    sel.appendChild(opt);
+  });
+  await loadShops();
+}
+
+async function loadShops() {
+  const account = $("accountSel").value;
+  // 请求序号防并发：只认最后一次请求的结果
+  const mySeq = ++loadShops.seq;
+  const hint = $("shopMatchHint");
+  showStatus("", ""); // 账号切换时清空状态提示（2026-08-10）
+  $("shopSel").value = "";
+  selectedShops.clear();  // 切换账号清空已选（2026-08-12 多选）
+  hint.textContent = "店铺加载中…（约10-20秒）";
+  try {
+    const data = await api("/api/shops?account=" + encodeURIComponent(account));
+    if (mySeq !== loadShops.seq) return; // 已有更新的请求，丢弃本次结果
+    if (data.code !== 0 || !data.data.length) {
+      hint.textContent = "无店铺";
+      allShopNames = [];
+      renderShopChecks([]);
+      updateShopUI();
+      return;
+    }
+    allShopNames = data.data.map(s => s.name);
+    hint.textContent = `${allShopNames.length} 家店铺：输入关键词过滤后勾选，可多选`;
+    renderShopChecks(allShopNames);
+    if (data.warn) showStatus("err", data.warn);
+    updateShopUI();
+  } catch (e) {
+    if (mySeq !== loadShops.seq) return;
+    hint.textContent = "店铺加载失败";
+  }
+}
+
+// 渲染店铺勾选列表（按关键词过滤后）
+function renderShopChecks(names) {
+  const box = $("shopCheckList");
+  const kw = $("shopSel").value.trim();
+  const filtered = kw ? names.filter(n => n.includes(kw)) : names;
+  box.innerHTML = "";
+  if (!filtered.length) {
+    box.innerHTML = '<div class="hint">无匹配店铺</div>';
+    box.style.display = "grid";
+    return;
+  }
+  filtered.forEach(name => {
+    const lab = document.createElement("label");
+    lab.style.cssText = "display:flex; align-items:center; padding:3px 4px; border-radius:4px; cursor:pointer;";
+    lab.innerHTML = `<input type="checkbox" style="width:15px;height:15px;margin-right:3px;accent-color:#185FA5" ${selectedShops.has(name) ? "checked" : ""}
+      onchange="toggleShopCheck(this.checked, '${name.replace(/'/g, "\\'")}')"> ${name}`;
+    box.appendChild(lab);
+  });
+  box.style.display = "grid";
+  $("shopMatchHint").textContent = kw
+    ? `匹配 ${filtered.length} 家：${filtered.slice(0, 3).join("、")}${filtered.length > 3 ? "…" : ""}`
+    : `${allShopNames.length} 家店铺：输入关键词过滤后勾选，可多选`;
+}
+
+// 输入过滤（2026-08-12 改为过滤勾选列表）
+function filterShops() {
+  renderShopChecks(allShopNames);
+}
+
+function toggleShopCheck(checked, name) {
+  if (checked) selectedShops.add(name);
+  else selectedShops.delete(name);
+  updateShopUI();
+}
+
+function toggleAllShops() {
+  const all = $("selectAllShops").checked;
+  if (all) allShopNames.forEach(n => selectedShops.add(n));
+  else selectedShops.clear();
+  $("shopSel").value = "";   // 2026-08-13 全选/取消后展示全部列表（避免回显名被当过滤词）
+  renderShopChecks(allShopNames);
+  updateShopUI();
+}
+
+function clearSelectedShops() {
+  selectedShops.clear();
+  $("selectAllShops").checked = false;
+  $("shopSel").value = "";   // 2026-08-13 清空关键词，展示全部列表
+  renderShopChecks(allShopNames);
+  updateShopUI();
+}
+
+// 更新已选数量 + 导出模式选择显示（2026-08-12 多店铺）
+// 2026-08-13 增强：勾选后输入框回显已选店铺名（用户需求）
+function updateShopUI() {
+  const n = selectedShops.size;
+  $("shopSelCount").textContent = `已选 ${n} 家`;
+  $("selectAllShops").checked = (n > 0 && n === allShopNames.length);
+  // 输入框回显已选店铺名（勾选/取消/全选/清空时同步）
+  const names = Array.from(selectedShops);
+  const input = $("shopSel");
+  if (names.length) {
+    input.value = names.join("、");
+  } else {
+    input.value = "";
+  }
+  // 多店铺时显示导出模式选择（详细= n+1 / 合并=仅合并文件）
+  const tip = $("exportModeTip");
+  if (tip) {
+    if (n > 1) {
+      tip.style.display = "block";
+      $("modeShopCount").textContent = n;
+    } else {
+      tip.style.display = "none";
+      document.querySelector('input[name="exportMode"][value="detail"]').checked = true;
+    }
+  }
+}
+loadShops.seq = 0;
+
+// ==================== 任务选择 ====================
+function toggleTask(el, key) {
+  el.classList.toggle("active");
+  if (selectedTasks.has(key)) selectedTasks.delete(key);
+  else selectedTasks.add(key);
+  // 涉税任务选中时显示导出模式选择
+  $("taxModeTip").style.display = selectedTasks.has("tax_report") ? "block" : "none";
+  // 2026-08-15 账号中心为实时数据：仅选账号中心时隐藏日期
+  updateDateCardVisibility();
+}
+
+// 2026-08-15 账号中心不需要日期：仅当所选任务全为账号中心时隐藏日期卡片
+// 2026-08-15 资金账单与千川流水日期联动：两功能启用时共用同一日期范围（提示显示）
+function updateDateCardVisibility() {
+  const onlyAccountCenter = selectedTasks.size > 0 &&
+    [...selectedTasks].every(t => t === "account_center");
+  $("dateCard").style.display = onlyAccountCenter ? "none" : "block";
+  $("dateHint").style.display = onlyAccountCenter ? "block" : "none";
+  const hasFinLink = selectedTasks.has("fund_bill") || selectedTasks.has("qianchuan_bill");
+  $("dateLinkHint").style.display = hasFinLink ? "block" : "none";
+}
+
+// ==================== 导出 ====================
+async function startExport() {
+  const account = $("accountSel").value;
+  const shops = Array.from(selectedShops);   // 2026-08-12 多选店铺
+  const start = $("startDate").value;
+  const end = $("endDate").value;
+  const tasks = Array.from(selectedTasks);
+  // 涉税导出模式（季度汇总 / 按月拆分）
+  const modeEl = document.querySelector('input[name="taxMode"]:checked');
+  const mode = modeEl ? modeEl.value : "quarter";
+  // 2026-08-12 多店铺导出模式：detail=详细导出(n+1) / merged=仅合并文件
+  const exportModeEl = document.querySelector('input[name="exportMode"]:checked');
+  const export_mode = exportModeEl ? exportModeEl.value : "detail";
+
+  if (!account) return showStatus("err", "请选择账号");
+  if (!shops.length) return showStatus("err", "请至少勾选一家店铺");
+  if (!tasks.length) return showStatus("err", "请至少选择一个任务");
+  // 2026-08-15 账号中心为实时数据，无需日期；仅财务任务需要
+  const needsDate = tasks.some(t => t !== "account_center");
+  if (needsDate && (!start || !end)) return showStatus("err", "请选择日期范围");
+  if (needsDate && start > end) return showStatus("err", "开始日期不能晚于结束日期");
+  // 2026-08-12 风控防控（8/12 上官-2 接口频率事件复盘）：多店铺操作量线性放大，
+  //   提交前强制确认，提示操作量与风控注意点
+  if (shops.length > 1) {
+    const ok = window.confirm(
+      `已选 ${shops.length} 家店铺${export_mode === "merged" ? "（合并导出）" : "（详细导出 n+1）"}。\n\n`
+      + `将依次采集约 ${shops.length} 次切店 + ${shops.length * tasks.length} 组接口请求，耗时较长。\n\n`
+      + `⚠️ 风控提醒：请确认\n`
+      + ` ① 该账号今日采集次数较少（建议 ≤3 次）\n`
+      + ` ② 无其他端（受控浏览器/其他电脑）同时在线\n\n`
+      + `确认开始导出吗？`
+    );
+    if (!ok) return;
+  }
+  // 2026-08-10 非财务账号提示：资金/涉税/千川任务需要财务权限
+  const financialTasks = tasks.filter(t => t !== "account_center");
+  if (financialTasks.length && !FINANCIAL_ACCOUNTS.includes(account)) {
+    return showStatus("err", `账号「${account}」无财务功能，仅支持账号中心任务；财务任务请用：${FINANCIAL_ACCOUNTS.join("、")}`);
+  }
+
+  const btn = $("exportBtn");
+  btn.disabled = true;
+  btn.className = "btn running";
+  btn.textContent = "⏳ 正在导出...";
+
+  const data = await api("/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      account, shops, start_date: start, end_date: end, tasks, mode, export_mode,
+      // 2026-08-11 复用模式：勾选则 attach=9222（连接受控浏览器，零新会话）
+      attach: $("attachMode").checked ? 9222 : 0,
+    }),
+  });
+
+  if (data.code !== 0) {
+    showStatus("err", data.message || "提交失败");
+    btn.disabled = false; btn.className = "btn"; btn.textContent = "🚀 开始导出";
+    return;
+  }
+
+  showStatus("loading", data.message);
+  // 轮询状态直到完成
+  pollStatus(btn);
+}
+
+async function pollStatus(btn) {
+  const timer = setInterval(async () => {
+    const data = await api("/api/status");
+    // 2026-08-11 渐进式进度：运行中显示已完成子任务（表面一起提交、实际逐个完成）
+    if (data.data.running) {
+      const prog = data.data.progress || [];
+      if (prog.length > 0) {
+        const ok = prog.filter(r => r.success).length;
+        const names = prog.map(r => TASKS[r.task] || r.task).join("、");
+        showStatus("", `采集中：已完成 ${ok}/${prog.length}（${names}），下一个等待中…`);
+      }
+      return; // 继续等
+    }
+
+    clearInterval(timer);
+    btn.disabled = false; btn.className = "btn"; btn.textContent = "🚀 开始导出";
+
+    const result = data.data.last_result;
+    if (!result) { showStatus("err", "任务已结束，但未获取到结果"); return; }
+
+    // 用户需求：千川流水为空时弹提示条（两行内容，显示2秒自动消失）
+    const emptyFlow = result.results.filter(r => r.empty_flow);
+    if (emptyFlow.length > 0) {
+      showEmptyFlowToast(emptyFlow[0]);
+    }
+
+    const ok = result.results.filter(r => r.success).length;
+    const fail = result.results.length - ok;
+    showStatus(fail === 0 ? "ok" : "err",
+      `完成（${result.time}）：成功 ${ok} 项${fail ? "，失败 " + fail + " 项" : ""}`);
+    loadFiles();
+  }, 2000);
+}
+
+// ==================== 空流水提示条（2秒自动消失，两行内容） ====================
+function showEmptyFlowToast(item) {
+  let toast = document.getElementById("emptyFlowToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "emptyFlowToast";
+    toast.style.cssText = `
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #fff7e6; border: 1px solid #ffd591; color: #d46b08;
+      padding: 14px 24px; border-radius: 8px; font-size: 15px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.12); z-index: 9999;
+      text-align: center; transition: opacity .3s;`;
+    document.body.appendChild(toast);
+  }
+  // 两行内容：第一行提示文案；第二行按任务类型（千川→千川账号+ID；涉税→账号+店铺+季度，2026-08-10）
+  const line1 = item.error || "选择时间内没有数据，请重新选择，亲";
+  let line2 = "";
+  if (item.quarter) {
+    line2 = `账号：${item.account || ""}｜店铺：${item.shop || ""}（${item.quarter}）`;
+  } else {
+    line2 = `千川账号：${item.qc_account_name || ""}` +
+            (item.qc_account_id ? `（ID：${item.qc_account_id}）` : "");
+  }
+  toast.innerHTML = `
+    <div style="font-weight:600; margin-bottom:6px">⚠️ ${line1}</div>
+    <div style="font-size:13px; opacity:.85">${line2}</div>`;
+  toast.style.opacity = "1";
+  // 2 秒后自动消失
+  setTimeout(() => { toast.style.opacity = "0"; }, 2000);
+}
+
+// ==================== 文件列表 ====================
+// ==================== 删除模式（2026-08-11 用户需求） ====================
+// 状态：false=正常模式；true=勾选模式（文件前出现勾选框，删除按钮变色）
+let deleteMode = false;
+// 2026-08-12 用户需求：全选状态（true=已全选，按钮显示"取消全选"）
+let selectAllState = false;
+
+async function toggleDeleteMode() {
+  deleteMode = !deleteMode;
+  const btn = $("delBtn");
+  btn.style.background = deleteMode ? "#e74c3c" : "transparent";
+  btn.style.color = deleteMode ? "#fff" : "inherit";
+  btn.style.borderColor = deleteMode ? "#e74c3c" : "var(--border)";
+  if (deleteMode) {
+    // 进入勾选模式：重渲染文件列表（带勾选框）
+    await loadFiles();
+  } else {
+    // 退出勾选模式：若已勾选则执行删除
+    const checks = document.querySelectorAll(".file-del-check:checked");
+    const names = [...checks].map(c => c.value);
+    if (names.length > 0) {
+      const data = await api("/api/delete_files", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ names }),
+      });
+      if (data.code === 0) {
+        showStatus("ok", `已删除 ${data.data.deleted.length} 个文���`);
+      } else {
+        showStatus("err", data.message || "删除失败");
+      }
+    }
+    // 2026-08-12 退出删除模式：重置全选状态
+    selectAllState = false;
+    $("selectAllBtn").textContent = "☑ 全选";
+    await loadFiles();
+  }
+}
+
+// 2026-08-12 用户需求：全选/取消全选（点击后勾选/取消勾选文件列表中所有文件的选择框）
+async function toggleSelectAll() {
+  if (!deleteMode) {
+    // 未进入删除模式：自动进入勾选模式（显示勾选框）再全选，一步到位
+    deleteMode = true;
+    const btn = $("delBtn");
+    btn.style.background = "#e74c3c";
+    btn.style.color = "#fff";
+    btn.style.borderColor = "#e74c3c";
+    await loadFiles();
+  }
+  selectAllState = !selectAllState;
+  document.querySelectorAll(".file-del-check").forEach(c => c.checked = selectAllState);
+  $("selectAllBtn").textContent = selectAllState ? "☑ 取消全选" : "☑ 全选";
+}
+
+async function loadFiles() {
+  const data = await api("/api/files");
+  const list = $("fileList");
+  if (!data.data.length) {
+    list.innerHTML = '<div class="empty">暂无导出文件</div>';
+    return;
+  }
+  list.innerHTML = "";
+  data.data.forEach(f => {
+    const div = document.createElement("div");
+    div.className = "file-item";
+    // 2026-08-12 多店铺合并文件高亮（文件名以「合」开头）
+    const isMerged = f.name.startsWith("合");
+    if (isMerged) div.style.background = "#eaf1fe";
+    const size = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(2) + " MB" : (f.size / 1024).toFixed(1) + " KB";
+    // 2026-08-11 删除模式：文件项前加勾选框
+    const checkHtml = deleteMode
+      ? `<input type="checkbox" class="file-del-check" value="${f.name.replace(/"/g, "&quot;")}" style="width:16px;height:16px;flex-shrink:0;accent-color:#e74c3c">`
+      : "";
+    div.innerHTML = `
+      ${checkHtml}
+      <div class="icon">${isMerged ? "📦" : "📄"}</div>
+      <div class="info">
+        <div class="name"${isMerged ? ' style="color:#185FA5; font-weight:500"' : ""}>${f.name}${isMerged ? ' <span style="font-size:11px;color:#185FA5;border:1px solid #185FA5;border-radius:4px;padding:0 4px;margin-left:4px">合并</span>' : ""}</div>
+        <div class="meta">${size} · ${f.mtime}</div>
+      </div>
+      ${deleteMode ? "" : `<a href="/api/download/${encodeURIComponent(f.name)}">下载</a>`}`;
+    list.appendChild(div);
+  });
+  // 2026-08-12 全选状态保持：重渲染后仍保持勾选（如刷新/进入删除模式时）
+  if (selectAllState) {
+    document.querySelectorAll(".file-del-check").forEach(c => c.checked = true);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
